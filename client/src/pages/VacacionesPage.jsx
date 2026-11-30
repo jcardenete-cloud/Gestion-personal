@@ -34,6 +34,7 @@ const getVacationTypeForDate = (vacations, dateKey) => {
     const origins = matchingVacations.map(vac =>
         String(vac.ORIGEN_FICHERO || '').toLocaleLowerCase('es')
     );
+    if (origins.some(origin => origin.includes('baja laboral'))) return 'sick-leave';
     if (origins.some(origin => origin.includes('turno de navidad'))) return 'christmas';
     if (origins.some(origin => origin.includes('libre disposición'))) return 'free-disposition';
     return 'vacation';
@@ -885,11 +886,14 @@ const VacacionesPage = () => {
                                 isBridge = personFestivos.has(thu.toISOString().split('T')[0]);
                             }
                         }
+                        const isSickLeave = vacationType === 'sick-leave' &&
+                            !isWeekend && !isHoliday && !isBridge;
 
                         let bgArgb;
                         if (isWeekend)        bgArgb = 'FFFCE8E8'; // rojo claro
                         else if (isHoliday)   bgArgb = 'FFD4EBFD'; // azul claro
                         else if (isBridge)    bgArgb = 'FFE8E3FE'; // lila claro
+                        else if (isSickLeave) bgArgb = 'FFFCA5A5'; // baja laboral
                         else if (vacationType === 'christmas') bgArgb = 'FFFED7AA'; // naranja claro
                         else if (vacationType === 'free-disposition') bgArgb = 'FFFEF08A'; // amarillo
                         else if (vacationType) bgArgb = 'FFBBF7D0'; // verde claro
@@ -917,6 +921,7 @@ const VacacionesPage = () => {
                 { label: 'Libre Disposición', argb: 'FFFEF08A' },
                 { label: 'Día festivo entre semana', argb: 'FFD4EBFD' },
                 { label: 'Puente', argb: 'FFE8E3FE' },
+                { label: 'Baja Laboral', argb: 'FFFCA5A5' },
                 { label: 'Fin de semana', argb: 'FFFCE8E8' },
                 { label: 'Día laboral', argb: 'FFFFFFFF' },
             ].forEach((item, i) => {
@@ -2861,10 +2866,14 @@ const VacacionesPage = () => {
                                         <div>
                                             <h3 style={{ fontSize: '1rem', marginBottom: '0.35rem' }}>Calendario de Vacaciones</h3>
                                             <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
-                                                Cada fila muestra a un empleado activo y los días resaltados corresponden a los periodos con vacaciones.
+                                                Cada fila muestra a un empleado activo y los días resaltados corresponden a vacaciones y bajas laborales.
                                             </p>
                                         </div>
                                         <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                                <span style={{ width: '14px', height: '14px', borderRadius: '4px', background: '#fca5a5', display: 'inline-block', border: '1px solid rgba(239,68,68,0.5)' }} />
+                                                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Baja Laboral</span>
+                                            </div>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                                 <span style={{ width: '14px', height: '14px', borderRadius: '4px', background: '#bbf7d0', display: 'inline-block', border: '1px solid rgba(16,185,129,0.35)' }} />
                                                 <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Día de vacaciones</span>
@@ -2992,16 +3001,19 @@ const VacacionesPage = () => {
                                                                         isBridge = personFestivos.has(thuDateStr);
                                                                     }
                                                                 }
+                                                                const isSickLeave = vacationType === 'sick-leave' &&
+                                                                    !isWeekend && !isHoliday && !isBridge;
                                                                 
                                                                 return (
                                                                     <td
                                                                         key={`${person.REF_PER}-${day.iso}`}
+                                                                        title={isSickLeave ? 'Baja Laboral' : undefined}
                                                                         style={{
                                                                             width: '22px',
                                                                             height: '18px',
                                                                             padding: 0,
                                                                             textAlign: 'center',
-                                                                            background: isWeekend ? 'rgba(239,68,68,0.12)' : (isHoliday ? 'rgba(147,197,253,0.4)' : (isBridge ? 'rgba(196,181,253,0.35)' : (vacationType === 'christmas' ? '#fed7aa' : (vacationType === 'free-disposition' ? '#fef08a' : (vacationType ? '#bbf7d0' : 'transparent'))))),
+                                                                            background: isWeekend ? 'rgba(239,68,68,0.12)' : (isHoliday ? 'rgba(147,197,253,0.4)' : (isBridge ? 'rgba(196,181,253,0.35)' : (isSickLeave ? '#fca5a5' : (vacationType === 'christmas' ? '#fed7aa' : (vacationType === 'free-disposition' ? '#fef08a' : (vacationType ? '#bbf7d0' : 'transparent')))))),
                                                                             border: '1px solid rgba(148,163,184,0.18)'
                                                                         }}
                                                                     >

@@ -35,6 +35,14 @@ const formatCurrency = (amount) => amount == null
     maximumFractionDigits: 2,
   })} €`;
 
+const compareByTariffDescending = (first, second, nameKey) => {
+  const firstHasTariff = Number.isFinite(first.tarifa);
+  const secondHasTariff = Number.isFinite(second.tarifa);
+  if (firstHasTariff !== secondHasTariff) return firstHasTariff ? -1 : 1;
+  return (second.tarifa ?? 0) - (first.tarifa ?? 0) ||
+    String(first[nameKey]).localeCompare(String(second[nameKey]), 'es');
+};
+
 const isActiveEmployee = (employee) =>
   String(employee?.ACTIVO ?? '').trim().toUpperCase() === 'S';
 
@@ -284,6 +292,8 @@ const getPlanningSummary = ({
       empleados: 0,
       importe: 0,
       tarifasIncompletas: 0,
+      tarifaTotal: 0,
+      tarifasConocidas: 0,
     };
     item.horas += employee.horas;
     item.empleados += 1;
@@ -291,6 +301,8 @@ const getPlanningSummary = ({
       item.tarifasIncompletas += 1;
     } else {
       item.importe += employee.horas * employee.tarifa;
+      item.tarifaTotal += employee.tarifa;
+      item.tarifasConocidas += 1;
     }
     byProfile.set(profileKey, item);
   });
@@ -305,16 +317,19 @@ const getPlanningSummary = ({
       importe: employee.tarifa === null || !Number.isFinite(employee.tarifa)
         ? null
         : Math.round((employee.horas * employee.tarifa + Number.EPSILON) * 100) / 100,
-    })),
+    })).sort((a, b) => compareByTariffDescending(a, b, 'name')),
     profiles: [...byProfile.values()]
-      .map((item) => ({
+      .map(({ tarifaTotal, tarifasConocidas, ...item }) => ({
         ...item,
         horas: Math.round((item.horas + Number.EPSILON) * 100) / 100,
         importe: item.tarifasIncompletas > 0
           ? null
           : Math.round((item.importe + Number.EPSILON) * 100) / 100,
+        tarifa: item.tarifasIncompletas > 0 || tarifasConocidas === 0
+          ? null
+          : tarifaTotal / tarifasConocidas,
       }))
-      .sort((a, b) => a.perfil.localeCompare(b.perfil, 'es')),
+      .sort((a, b) => compareByTariffDescending(a, b, 'perfil')),
   };
 };
 
@@ -473,7 +488,21 @@ const PlanificacionPage = () => {
     }
   });
   const consultationProfiles = [...consultationProfileMap.values()]
-    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'es'));
+    .map((profile) => {
+      const tarifa = [...planningMonths].reverse()
+        .map((month) => {
+          const hours = consultationHoursByProfileMonth.get(profile.key)?.get(month) || 0;
+          const amount = consultationAmountsByProfileMonth.get(profile.key)?.get(month);
+          return !consultationIncompleteAmounts.has(`${profile.key}|${month}`) &&
+            hours > 0 &&
+            Number.isFinite(amount)
+            ? amount / hours
+            : null;
+        })
+        .find((rate) => rate !== null) ?? null;
+      return { ...profile, tarifa };
+    })
+    .sort((a, b) => compareByTariffDescending(a, b, 'name'));
   const consultationTotals = consultationMonths.map((month) =>
     [...consultationHoursByProfileMonth.values()].reduce(
       (total, hoursByMonth) => total + (hoursByMonth.get(month) || 0),

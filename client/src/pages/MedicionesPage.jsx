@@ -35,6 +35,14 @@ const formatCurrency = (amount) => amount == null
     maximumFractionDigits: 2,
   }) + ' €';
 
+const compareByTariffDescending = (first, second, nameKey) => {
+  const firstHasTariff = Number.isFinite(first.tarifa);
+  const secondHasTariff = Number.isFinite(second.tarifa);
+  if (firstHasTariff !== secondHasTariff) return firstHasTariff ? -1 : 1;
+  return (second.tarifa ?? 0) - (first.tarifa ?? 0) ||
+    String(first[nameKey]).localeCompare(String(second[nameKey]), 'es');
+};
+
 const shiftMonth = (value, offset) => {
   const [year, month] = value.split('-').map(Number);
   const shifted = new Date(year, month - 1 + offset, 1);
@@ -253,6 +261,8 @@ const buildMeasurementResult = (parsedData, manualSelections, manualTariffs) => 
       empleados: 0,
       importe: 0,
       tarifasIncompletas: 0,
+      tarifaTotal: 0,
+      tarifasConocidas: 0,
     };
     aggregate.horas += record.hours;
     aggregate.empleados += 1;
@@ -260,6 +270,8 @@ const buildMeasurementResult = (parsedData, manualSelections, manualTariffs) => 
       aggregate.tarifasIncompletas += 1;
     } else {
       aggregate.importe += record.hours * tariff;
+      aggregate.tarifaTotal += tariff;
+      aggregate.tarifasConocidas += 1;
     }
     aggregates.set(profileKey, aggregate);
   }
@@ -269,14 +281,17 @@ const buildMeasurementResult = (parsedData, manualSelections, manualTariffs) => 
     mes: parsedData.mes,
     importedCount: parsedData.records.length,
     aggregates: [...aggregates.values()]
-      .map((item) => ({
+      .map(({ tarifaTotal, tarifasConocidas, ...item }) => ({
         ...item,
         horas: Math.round((item.horas + Number.EPSILON) * 100) / 100,
         importe: item.tarifasIncompletas > 0
           ? null
           : Math.round((item.importe + Number.EPSILON) * 100) / 100,
+        tarifa: item.tarifasIncompletas > 0 || tarifasConocidas === 0
+          ? null
+          : tarifaTotal / tarifasConocidas,
       }))
-      .sort((a, b) => a.perfil.localeCompare(b.perfil, 'es')),
+      .sort((a, b) => compareByTariffDescending(a, b, 'perfil')),
   };
 };
 
@@ -446,9 +461,23 @@ const MedicionesPage = () => {
 
     const minMonth = availableMonths.length ? [...availableMonths].sort()[0] : null;
     const maxMonth = availableMonths.length ? [...availableMonths].sort().at(-1) : null;
+    const orderedMonths = [...new Set(availableMonths)].sort().reverse();
     const profiles = [...profileNames.entries()]
-      .map(([key, name]) => ({ key, name }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+      .map(([key, name]) => {
+        const tarifa = orderedMonths
+          .map((month) => {
+            const hours = hoursByProfileMonth.get(key)?.get(month) || 0;
+            const amount = amountsByProfileMonth.get(key)?.get(month);
+            return !incompleteAmounts.has(`${key}|${month}`) &&
+              hours > 0 &&
+              Number.isFinite(amount)
+              ? amount / hours
+              : null;
+          })
+          .find((rate) => rate !== null) ?? null;
+        return { key, name, tarifa };
+      })
+      .sort((a, b) => compareByTariffDescending(a, b, 'name'));
     const totals = consultationMonths.map((month) => profiles.reduce(
       (total, profile) => total + (hoursByProfileMonth.get(profile.key)?.get(month) || 0),
       0

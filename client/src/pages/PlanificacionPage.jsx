@@ -254,10 +254,10 @@ const getPlanningSummary = ({
         (!assignmentEnd || isoDate <= assignmentEnd);
 
       if (weekdayWorkday && !holiday && !bridge && assignedOnDate) {
+        workingDays += 1;
         if (vacationDates.has(isoDate)) {
           vacationDays += 1;
         } else {
-          workingDays += 1;
           const isSummerPeriod = isoDate >= `${year}-06-15` && isoDate <= `${year}-09-15`;
           hours += ((isSummerPeriod ? summerHoursPerWeek : hoursPerWeek) / 5) *
             (assignmentPercentage / 100);

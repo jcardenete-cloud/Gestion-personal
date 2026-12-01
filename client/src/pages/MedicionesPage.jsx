@@ -214,6 +214,7 @@ const buildMeasurementResult = (parsedData, manualSelections, manualTariffs) => 
   if (!parsedData) return null;
 
   const aggregates = new Map();
+  const employeeDetails = [];
   for (const record of parsedData.records) {
     const employee = record.employee || parsedData.assignedEmployees.find(
       (candidate) => String(candidate.REF_PER) === manualSelections[record.id]
@@ -254,6 +255,18 @@ const buildMeasurementResult = (parsedData, manualSelections, manualTariffs) => 
         return { error: `El empleado seleccionado para "${record.name}" no tiene perfil asignado en la base de datos.` };
       }
     }
+    const hasValidTariff = tariff !== null && Number.isFinite(tariff);
+    employeeDetails.push({
+      id: record.id,
+      name: [employee.NOMBRE, employee.APELLIDO1, employee.APELLIDO2].filter(Boolean).join(' ') ||
+        record.name,
+      perfil: profile,
+      horas: record.hours,
+      tarifa: hasValidTariff ? tariff : null,
+      importe: hasValidTariff
+        ? Math.round((record.hours * tariff + Number.EPSILON) * 100) / 100
+        : null,
+    });
     const profileKey = normalize(profile);
     const aggregate = aggregates.get(profileKey) || {
       perfil: profile,
@@ -280,6 +293,8 @@ const buildMeasurementResult = (parsedData, manualSelections, manualTariffs) => 
     anio: parsedData.anio,
     mes: parsedData.mes,
     importedCount: parsedData.records.length,
+    employees: employeeDetails
+      .sort((a, b) => compareByTariffDescending(a, b, 'name')),
     aggregates: [...aggregates.values()]
       .map(({ tarifaTotal, tarifasConocidas, ...item }) => ({
         ...item,
@@ -922,6 +937,37 @@ const MedicionesPage = () => {
                     </td>
                     <td style={{ padding: '0.75rem', borderBottom: '1px solid var(--border-card)' }}>
                       {formatCurrency(item.importe)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <h3 style={{ fontSize: '1.05rem', margin: '1.25rem 0 0.75rem' }}>
+            Detalle de empleados a cargar
+          </h3>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+              <thead>
+                <tr>
+                  {['Empleado', 'Perfil', 'Horas H.MES', 'Tarifa €/h', 'Importe'].map((heading) => (
+                    <th key={heading} style={{ padding: '0.75rem', borderBottom: '1px solid var(--border-card)' }}>{heading}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {result.employees.map((employee) => (
+                  <tr key={employee.id}>
+                    <td style={{ padding: '0.75rem', borderBottom: '1px solid var(--border-card)' }}>{employee.name}</td>
+                    <td style={{ padding: '0.75rem', borderBottom: '1px solid var(--border-card)' }}>{employee.perfil}</td>
+                    <td style={{ padding: '0.75rem', borderBottom: '1px solid var(--border-card)' }}>
+                      {formatHours(employee.horas)}
+                    </td>
+                    <td style={{ padding: '0.75rem', borderBottom: '1px solid var(--border-card)' }}>
+                      {formatCurrency(employee.tarifa)}
+                    </td>
+                    <td style={{ padding: '0.75rem', borderBottom: '1px solid var(--border-card)' }}>
+                      {formatCurrency(employee.importe)}
                     </td>
                   </tr>
                 ))}

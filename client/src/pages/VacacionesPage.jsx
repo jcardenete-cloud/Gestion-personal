@@ -665,18 +665,20 @@ const VacacionesPage = () => {
             });
 
             const allDays = calendarMonths.flatMap(m => m.days);
+            const maxPartitions = calendarEmployees.reduce((max, person) =>
+                Math.max(max, (calendarVacationsByPerson[person.REF_PER] || []).length),
+            0);
+            const firstCalendarCol = 2 + maxPartitions * 3;
 
             // Column widths
             ws.getColumn(1).width = 30;
-            // Widths for up to 6 partitions (18 columns total: Días, Desde, Hasta per partition)
-            for (let p = 1; p <= 6; p++) {
+            for (let p = 1; p <= maxPartitions; p++) {
                 const baseCol = 2 + (p - 1) * 3;
                 ws.getColumn(baseCol).width = 6.0;      // Días
                 ws.getColumn(baseCol + 1).width = 11.0;  // Desde
                 ws.getColumn(baseCol + 2).width = 11.0;  // Hasta
             }
-            // Widths for calendar days (starting at col 20)
-            for (let i = 20; i <= allDays.length + 19; i++) {
+            for (let i = firstCalendarCol; i < firstCalendarCol + allDays.length; i++) {
                 ws.getColumn(i).width = 3.0;
             }
 
@@ -699,7 +701,7 @@ const VacacionesPage = () => {
             let colOffset = 2;
 
             // Add partition headers in ROW 1
-            for (let p = 1; p <= 6; p++) {
+            for (let p = 1; p <= maxPartitions; p++) {
                 const startCol = colOffset;
                 const endCol = colOffset + 2; // Merge 3 cells (Días, Desde, Hasta)
                 ws.mergeCells(1, startCol, 1, endCol);
@@ -754,7 +756,7 @@ const VacacionesPage = () => {
             colOffset = 2;
 
             // Add Días/Desde/Hasta in ROW 2
-            for (let p = 1; p <= 6; p++) {
+            for (let p = 1; p <= maxPartitions; p++) {
                 const cDias = dayRow.getCell(colOffset);
                 cDias.value = 'Días';
                 cDias.style = {
@@ -831,7 +833,7 @@ const VacacionesPage = () => {
 
                 const rowBgArgb = rowIdx % 2 === 0 ? 'FFFFFFFF' : 'FFF8FAFC';
 
-                for (let p = 0; p < 6; p++) {
+                for (let p = 0; p < maxPartitions; p++) {
                     const vac = sortedVacations[p];
                     const vacationType = vac
                         ? getVacationTypeForDate([vac], vac.FECHA_DESDE)

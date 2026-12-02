@@ -833,6 +833,18 @@ const VacacionesPage = () => {
 
                 for (let p = 0; p < 6; p++) {
                     const vac = sortedVacations[p];
+                    const vacationType = vac
+                        ? getVacationTypeForDate([vac], vac.FECHA_DESDE)
+                        : null;
+                    const partitionBgArgb = vacationType === 'christmas'
+                        ? 'FFFED7AA'
+                        : vacationType === 'free-disposition'
+                            ? 'FFFEF08A'
+                            : vacationType === 'sick-leave'
+                                ? 'FFFCA5A5'
+                                : vacationType
+                                    ? 'FFBBF7D0'
+                                    : rowBgArgb;
                     const cDias = row.getCell(colOffset);
                     const cDesde = row.getCell(colOffset + 1);
                     const cHasta = row.getCell(colOffset + 2);
@@ -849,19 +861,19 @@ const VacacionesPage = () => {
 
                     cDias.style = {
                         font: { size: 8, color: { argb: 'FF1E293B' } },
-                        fill: mkFill(rowBgArgb),
+                        fill: mkFill(partitionBgArgb),
                         alignment: { vertical: 'middle', horizontal: 'center' },
                         border: { top: thinBorder, bottom: thinBorder, left: thinBorder, right: thinBorder }
                     };
                     cDesde.style = {
                         font: { size: 8, color: { argb: 'FF1E293B' } },
-                        fill: mkFill(rowBgArgb),
+                        fill: mkFill(partitionBgArgb),
                         alignment: { vertical: 'middle', horizontal: 'center' },
                         border: { top: thinBorder, bottom: thinBorder, left: thinBorder, right: thinBorder }
                     };
                     cHasta.style = {
                         font: { size: 8, color: { argb: 'FF1E293B' } },
-                        fill: mkFill(rowBgArgb),
+                        fill: mkFill(partitionBgArgb),
                         alignment: { vertical: 'middle', horizontal: 'center' },
                         border: { top: thinBorder, bottom: thinBorder, left: thinBorder, right: thinBorder }
                     };

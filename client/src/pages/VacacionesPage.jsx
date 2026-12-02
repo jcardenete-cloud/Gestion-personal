@@ -115,6 +115,12 @@ const VacacionesPage = () => {
         ORIGEN_FICHERO: ''
     });
     const currentYear = new Date().getFullYear().toString();
+    const manualVacationOrigins = [
+        `Vacaciones ${currentYear}`,
+        'Turno de Navidad',
+        'Libre Disposición',
+        'Baja Laboral'
+    ];
 
     // Add manual vacation state
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -124,7 +130,7 @@ const VacacionesPage = () => {
         DURACION: '',
         FECHA_DESDE: '',
         FECHA_HASTA: '',
-        ORIGEN_FICHERO: 'Carga manual'
+        ORIGEN_FICHERO: manualVacationOrigins[0]
     });
     const [addLoading, setAddLoading] = useState(false);
 
@@ -327,7 +333,7 @@ const VacacionesPage = () => {
                 DURACION: '',
                 FECHA_DESDE: '',
                 FECHA_HASTA: '',
-                ORIGEN_FICHERO: 'Carga manual'
+                ORIGEN_FICHERO: manualVacationOrigins[0]
             });
             loadHistory();
             alert('Partición de vacaciones creada correctamente.');
@@ -3491,13 +3497,16 @@ const VacacionesPage = () => {
 
                                         <div className="form-group" style={{ gridColumn: 'span 2' }}>
                                             <label style={{ fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.3rem', display: 'block' }}>Origen / Archivo</label>
-                                            <input 
-                                                type="text" 
-                                                className="form-control" 
-                                                value={newVacationData.ORIGEN_FICHERO} 
+                                            <select
+                                                className="form-control"
+                                                value={newVacationData.ORIGEN_FICHERO}
                                                 onChange={e => setNewVacationData(prev => ({ ...prev, ORIGEN_FICHERO: e.target.value }))}
-                                                placeholder="Carga manual"
-                                            />
+                                                required
+                                            >
+                                                {manualVacationOrigins.map(origin => (
+                                                    <option key={origin} value={origin}>{origin}</option>
+                                                ))}
+                                            </select>
                                         </div>
                                     </div>
 

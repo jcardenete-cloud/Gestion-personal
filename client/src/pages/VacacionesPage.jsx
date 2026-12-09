@@ -2318,7 +2318,7 @@ const VacacionesPage = () => {
                                                     DURACION: '',
                                                     FECHA_DESDE: '',
                                                     FECHA_HASTA: '',
-                                                    ORIGEN_FICHERO: 'Carga manual'
+                                                    ORIGEN_FICHERO: manualVacationOrigins[0]
                                                 });
                                                 setIsAddModalOpen(true);
                                             }}

@@ -322,7 +322,7 @@ const VacacionesPage = () => {
                 fecha_desde: newVacationData.FECHA_DESDE,
                 fecha_hasta: newVacationData.FECHA_HASTA,
                 particion_num: newVacationData.PARTICION_NUM ? parseInt(newVacationData.PARTICION_NUM) : null,
-                origen_fichero: newVacationData.ORIGEN_FICHERO || 'Carga manual'
+                origen_fichero: newVacationData.ORIGEN_FICHERO
             }];
             
             await api.importVacaciones(payload);

@@ -327,14 +327,20 @@ const getVacacionesFicheros = async () => {
 };
 
 const importVacaciones = async (rows) => {
-  const payload = rows.map((r) => ({
-    ref_per: parseInt(r.ref_per),
-    duracion: r.duracion != null ? parseFloat(r.duracion) : null,
-    fecha_desde: r.fecha_desde ? String(r.fecha_desde).split('T')[0] : null,
-    fecha_hasta: r.fecha_hasta ? String(r.fecha_hasta).split('T')[0] : null,
-    particion_num: r.particion_num != null ? parseInt(r.particion_num) : null,
-    origen_fichero: r.origen_fichero || 'Carga manual',
-  }));
+  const payload = rows.map((r) => {
+    const origenFichero = String(r.origen_fichero ?? '').trim();
+    if (!origenFichero) {
+      throw new Error('El origen/archivo de cada partición de vacaciones es obligatorio.');
+    }
+    return {
+      ref_per: parseInt(r.ref_per),
+      duracion: r.duracion != null ? parseFloat(r.duracion) : null,
+      fecha_desde: r.fecha_desde ? String(r.fecha_desde).split('T')[0] : null,
+      fecha_hasta: r.fecha_hasta ? String(r.fecha_hasta).split('T')[0] : null,
+      particion_num: r.particion_num != null ? parseInt(r.particion_num) : null,
+      origen_fichero: origenFichero,
+    };
+  });
   const { error } = await table('VACACIONES').insert(payload);
   throwIfError({ error });
   return { data: { status: 'success', message: `${payload.length} periodos de vacaciones importados correctamente` } };

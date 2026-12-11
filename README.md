@@ -120,6 +120,18 @@ La aplicación gestiona y espera que existan las siguientes tablas en el esquema
 > Si se utiliza **Oracle**, el backend creará automáticamente las tablas `VACACIONES` y `FESTIVOS`, así como sus respectivas secuencias (`SEQ_VACACIONES`, `SEQ_FESTIVOS`), si detecta que no existen en el inicio de la petición.
 > En **Postgres / Supabase**, se asume que todo el esquema de tablas ha sido creado previamente.
 
+### Creación completa en Oracle
+
+El script [`oracle_schema.sql`](./oracle_schema.sql) crea las tablas de negocio, configuración y usuarios de la aplicación, además de las secuencias y triggers necesarios para generar identificadores. Se puede ejecutar varias veces: crea los objetos que falten y no borra ni modifica datos existentes. También añade `PERSONAL_PROYECTOS.TARIFA` si esa columna aún no existe.
+
+Conéctate en SQL*Plus o SQLcl como el usuario propietario del esquema y ejecuta desde la raíz del repositorio:
+
+```sql
+@oracle_schema.sql
+```
+
+En Oracle, el esquema corresponde al usuario conectado; el usuario debe tener permisos para crear tablas, secuencias y triggers, y alterar `PERSONAL_PROYECTOS`. El script está pensado para una instalación nueva; no sincroniza ni actualiza otras columnas o restricciones de tablas preexistentes.
+
 ---
 
 ## Despliegue e Integración Continua (CI/CD)

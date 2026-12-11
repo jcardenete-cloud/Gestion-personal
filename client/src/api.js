@@ -8,6 +8,7 @@
  * con el patrón response.data que usan las páginas.
  */
 import { supabase, table, normalizeKeys, throwIfError, SCHEMA } from './supabaseClient';
+import { ORACLE_TABLES } from './oracleSqlExport';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AUTH
@@ -424,6 +425,35 @@ const exportBackup = async () => {
   };
 };
 
+const exportOracleData = async () => {
+  const data = {};
+  const pageSize = 1000;
+
+  for (const definition of ORACLE_TABLES) {
+    const rows = [];
+    let offset = 0;
+
+    while (true) {
+      let builder = table(definition.name).select('*');
+      for (const column of definition.orderBy) {
+        builder = builder.order(column.toLowerCase(), { ascending: true });
+      }
+
+      const { data: page, error } = await builder.range(offset, offset + pageSize - 1);
+      throwIfError({ error });
+
+      const normalizedPage = normalizeKeys(page || []);
+      rows.push(...normalizedPage);
+      if (normalizedPage.length < pageSize) break;
+      offset += pageSize;
+    }
+
+    data[definition.name] = rows;
+  }
+
+  return { data, timestamp: new Date().toISOString() };
+};
+
 const importBackup = async (payload) => {
   const backupData = payload.data;
   const insertOrder = ['UBICACION', 'ENCARGOS', 'LISTA_PERSONAL', 'PERSONAL_PROYECTOS', 'VACACIONES', 'FESTIVOS'];
@@ -567,6 +597,7 @@ const api = {
 
   // Backup/Sync
   exportBackup,
+  exportOracleData,
   importBackup,
 
   // Schema/Query

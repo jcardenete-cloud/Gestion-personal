@@ -132,6 +132,14 @@ Conéctate en SQL*Plus o SQLcl como el usuario propietario del esquema y ejecuta
 
 En Oracle, el esquema corresponde al usuario conectado; el usuario debe tener permisos para crear tablas, secuencias y triggers, y alterar `PERSONAL_PROYECTOS`. El script está pensado para una instalación nueva; no sincroniza ni actualiza otras columnas o restricciones de tablas preexistentes.
 
+Los usuarios administradores también disponen de **Exportar a Oracle** en la aplicación. La pantalla descarga un `.sql` con los datos de las 11 tablas; al ejecutarlo, elimina primero los datos existentes en esas tablas y después los inserta, ajustando las secuencias. Conéctate al esquema destino y ejecuta el archivo, por ejemplo:
+
+```text
+sqlplus usuario@//servidor:1521/servicio @gestion_personal_oracle.sql
+```
+
+SQL*Plus solicitará la contraseña. La aplicación no solicita ni almacena credenciales Oracle: la conexión directa desde el navegador no es segura ni está disponible en esta arquitectura.
+
 ---
 
 ## Despliegue e Integración Continua (CI/CD)

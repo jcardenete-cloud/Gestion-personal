@@ -20,6 +20,7 @@ import PersonalAssignmentsSummaryPage from './pages/PersonalAssignmentsSummaryPa
 import MedicionesPage from './pages/MedicionesPage';
 import PlanificacionPage from './pages/PlanificacionPage';
 import PresupuestosPage from './pages/PresupuestosPage';
+import OracleExportPage from './pages/OracleExportPage';
 import { useAuth } from './authContext';
 
 function App() {
@@ -145,6 +146,11 @@ function App() {
             <ShieldCheck size={18} /> {isExpanded && <span>Usuarios App</span>}
           </NavLink>
         )}
+        {isAdmin && (
+          <NavLink to="/exportar-oracle" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+            <Database size={18} /> {isExpanded && <span>Exportar a Oracle</span>}
+          </NavLink>
+        )}
 
         <div style={{ marginTop: 'auto', borderTop: '1px solid var(--border-card)', paddingTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           <button className="nav-link" onClick={handleLogout} style={{ width: '100%', border: 'none', background: 'rgba(239, 68, 68, 0.1)', color: '#fca5a5', cursor: 'pointer', justifyContent: isExpanded ? 'flex-start' : 'center' }}>
@@ -167,6 +173,7 @@ function App() {
           <Route path="/planificacion" element={<PlanificacionPage />} />
           <Route path="/presupuestos" element={<PresupuestosPage />} />
           {isAdmin && <Route path="/usuarios" element={<UsuariosPage />} />}
+          {isAdmin && <Route path="/exportar-oracle" element={<OracleExportPage />} />}
         </Routes>
       </main>
     </Router>
